@@ -510,6 +510,7 @@ async function activeAction(user, repo, action, token) {
                 }
                 await saveAction(repo, newId)
                 consoleLog('New Action Success: '+user+'/'+repo)
+                consoleLog('Action Id: '+newId)
             } else {
                 consoleLog('New Action Failed: '+user+'/'+repo)
             }
