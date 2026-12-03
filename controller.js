@@ -486,16 +486,23 @@ async function runGithubAction(repo, timeout) {
 
 async function activeAction(user, repo, action, token) {
     try {
-        let response = await axios.get(`https://api.github.com/repos/${user}/${repo}/actions/runs/${action}`, {
+        let response = await axios.get(`https://api.github.com/repos/${user}/${repo}/actions/runs/${action}/jobs`, {
             headers: {
                 "Authorization": `Bearer ${token}`,
                 "Accept": "application/vnd.github+json"
             }
         })
 
-        let body = response.data
+        let jobs = response.data.jobs
+        let run_attempt = 0
+        let process_status = null
 
-        if (body.run_attempt >= 50) {
+        if (jobs && jobs.length > 0) {
+            run_attempt = jobs[0].run_attempt
+            process_status = jobs[0].status
+        }
+
+        if (run_attempt >= 50 || process_status == null) {
             let newId = await runNewAction(user, repo, token)
             if (newId) {
                 if (mRepoData[repo]) {
@@ -506,7 +513,7 @@ async function activeAction(user, repo, action, token) {
             } else {
                 consoleLog('New Action Failed: '+user+'/'+repo)
             }
-        } else if (body.status == 'completed') {
+        } else if (process_status == 'completed') {
             try {
                 response = await axios.post(`https://api.github.com/repos/${user}/${repo}/actions/runs/${action}/rerun`,{}, {
                     headers: {
@@ -558,8 +565,8 @@ async function activeAction(user, repo, action, token) {
                     consoleLog('Error: '+user+'/'+repo)
                 }
             }
-        } else if (body.status == 'queued' || body.status == 'in_progress') {
-            if (body.status == 'queued') {
+        } else if (process_status == 'queued' || process_status == 'in_progress') {
+            if (process_status == 'queued') {
                 consoleLog('Panding: '+user+'/'+repo)
             } else {
                 consoleLog('Runing: '+user+'/'+repo)
